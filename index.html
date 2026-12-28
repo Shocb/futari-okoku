@@ -393,7 +393,7 @@ const mj=e=>{const r=$('mm').getBoundingClientRect();cam((e.clientX-r.left)/r.wi
 /* 操作 */
 let sayT=0;const say=(t,ms=2200)=>{$('say').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('say').append(s)}clearTimeout(sayT);if(ms)sayT=setTimeout(()=>{$('say').textContent=''},ms)};
 function send(c){if(!run||lost)return;if(V?.hp[me]===0){say('城が落ちたので観戦中');return}if(mode==='join'){cmds.push([++cn,c]);T?.send(gmsg())}else act(G,me,c)}
-const gmsg=()=>({r:1,n:myn,i:sess,e:ep,c:(()=>{const o=[];let n=0;for(const c of cmds.slice(0,12)){n+=JSON.stringify(c).length;if(o.length&&n>3000)break;o.push(c)}return o})(),h:Date.now()/500|0});
+const gmsg=()=>({r:1,v:VER,n:myn,i:sess,e:ep,c:(()=>{const o=[];let n=0;for(const c of cmds.slice(0,12)){n+=JSON.stringify(c).length;if(o.length&&n>3000)break;o.push(c)}return o})(),h:Date.now()/500|0});
 const cc=$('c'),pt=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},tileAt=(x,y)=>{const a=ux(x),b=uy(y);return a<0||b<0||a>=W||b>=H?-1:tl(a|0,b|0)};
 const addT=t=>{if(t<0||drag.ts.includes(t))return;if(tool===DEMO){if(V.b[t]?.p===me)drag.ts.push(t);return}if(!canPlace(V,me,t)){if(!drag.ts.length)drag.bad=landOf(V,t)===me?'そこには建てられない':'自分の色の領地にだけ建てられる';return}if(Object.values(V.b).filter(b=>b.p===me).length+drag.ts.length>=BMAX){drag.bad='建物は160個まで';return}if((drag.ts.length+1)*BK[tool].c>V.gold[me]){drag.bad='金が足りない';return}if(tool===2&&drag.ts.length)return;drag.ts.push(t)};
 const ps_=new Map,pc=()=>{const[a,b]=[...ps_.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])||1]};
@@ -456,7 +456,7 @@ function see(v){V=v;if(gm!==MP){ground();landK=''}if(seen.n<0)seen.n=v.ev.length
 let sq=0,acc=0,lt=0,ps=0,sv=0,hb=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.25,(now-lt)/1000||0);lt=now;
  if(G&&(run||shown)&&mode!=='join'){const pause=mode==='host'&&run&&absent();if(run&&!pause&&!paused&&!$('help').open||run&&mode==='host'&&!pause){acc+=dt;while(acc>=.05){acc-=.05;tick(G,.05)}}
-  if(now-ps>95){ps=now;const u=packU(G),b=packB(G);see(unpack(u,unpack(b)));if(mode==='host')T?.send({r:0,s:++sq%3?u:b,j:seats(1),nm:NM})}
+  if(now-ps>95){ps=now;const u=packU(G),b=packB(G);see(unpack(u,unpack(b)));if(mode==='host')T?.send({r:0,s:++sq%3?u:b,f:sq%3?'u':'b',v:VER,j:seats(1),nm:NM})}
   if(run&&now-sv>3000){sv=now;try{localStorage.setItem(SAVE,JSON.stringify({G,mode,code,seats:mode==='host'?seats():0}))}catch{}}}
  if(mode==='join'&&T&&now-hb>400){hb=now;T.send(gmsg())}
  if(run&&mode==='join'){const l=performance.now()-lastIn>5000;if(l!==lost){lost=l;say(l?'部屋を作った人の応答を待っている':'つながった',l?0:1500)}}
@@ -470,18 +470,37 @@ function opts(){for(const[i,v]of[['oc',nc],['ol',lv],['on',nt],['om',mp],['op',p
 $('oc').onclick=e=>{const b=e.target.closest('button');if(b){nc=[...$('oc').children].indexOf(b);opts()}};$('ol').onclick=e=>{const b=e.target.closest('button');if(b){lv=[...$('ol').children].indexOf(b);opts()}};$('om').onclick=e=>{const b=e.target.closest('button');if(b){mp=[...$('om').children].indexOf(b);opts()}};$('op').onclick=e=>{const b=e.target.closest('button');if(b){pi=[...$('op').children].indexOf(b);opts()}};$('on').onclick=e=>{const b=e.target.closest('button');if(b){nt=[...$('on').children].indexOf(b);opts()}};opts();
 $('solo').onclick=()=>begin((setN([myn]),newG(1,Math.max(1,nc),lv,nt,mp,PC[pi])),'cpu');
 $('menu').onclick=()=>$('help').showModal();$('wr').onclick=()=>{send({c:'w'});$('help').close()};$('hc').onclick=()=>$('help').close();$('quit').onclick=()=>title();$('start').oncancel=$('box').oncancel=e=>e.preventDefault();
-/* 通信：Claude上ではroom、それ以外ではWebRTC */
+/* 通信：Claude上ではroom、それ以外では直接(WebRTC)と中継(公開MQTT)を同時に試し、直接つながればそちらを使う */
+const VER=11,MQS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+// 最小のMQTT 3.1.1クライアント(QoS0)
+function relay(url,sub,onmsg,onready){const E=new TextEncoder,D=new TextDecoder;let ws=null,dead=false,ok=false,pi=0,buf=new Uint8Array(0),w=1000;
+ const str=s=>{const b=E.encode(s);return[b.length>>8,b.length&255,...b]},pkt=(h,b)=>{const l=[];let n=b.length;do{let d=n%128;n=n/128|0;if(n)d|=128;l.push(d)}while(n);const u=new Uint8Array(1+l.length+b.length);u[0]=h;u.set(l,1);u.set(b,1+l.length);return u};
+ const open=()=>{if(dead)return;ok=false;buf=new Uint8Array(0);let me;try{me=ws=new WebSocket(url,'mqtt')}catch{return}ws.binaryType='arraybuffer';
+  ws.onopen=()=>me.send(pkt(0x10,[...str('MQTT'),4,2,0,40,...str('jk'+Math.random().toString(36).slice(2,14))]));
+  ws.onmessage=e=>{const a=new Uint8Array(e.data),j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j;for(;;){let i=1,n=0,m=1,b;do{if(i>=buf.length)return;b=buf[i++];n+=(b&127)*m;m*=128}while(b&128);if(buf.length<i+n)return;const h=buf[0]>>4,p=buf.subarray(i,i+n);buf=buf.slice(i+n);if(h===2){if(p[1]===0)me.send(pkt(0x82,[0,1,...str(sub),0]))}else if(h===9){ok=true;w=1000;onready?.()}else if(h===3){const t=p[0]*256+p[1];try{onmsg(JSON.parse(D.decode(p.subarray(2+t))))}catch{}}}};
+  ws.onclose=()=>{if(ws!==me)return;ok=false;if(!dead)setTimeout(()=>{if(ws===me)open()},w=Math.min(w*1.6,8000))}};
+ open();pi=setInterval(()=>{if(ok&&ws.readyState===1)ws.send(pkt(0xC0,[]))},20000);
+ return{get ok(){return ok&&ws?.readyState===1},pub(t,o){if(this.ok&&ws.bufferedAmount<40000)ws.send(pkt(0x30,[...str(t),...E.encode(JSON.stringify(o))]))},wake(){if(!dead&&ws?.readyState>1)open()},close(){dead=true;clearInterval(pi);try{ws?.close()}catch{}}}}
 const to=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),ms))]);
 async function openT(c,isHost,recv,fail){
- if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls9-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;if(isHost){for(const q of o)recv(q.presence,q.updatedAt);return}let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
- if(!window.Peer)await to(new Promise((k,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=k;s.onerror=()=>j(Error('net'));document.head.append(s)}),15000);
- const id='jouheki-senki9-'+c,opt=window.PEER_OPTS||{};let peer,conn=null,dead=false;const all=new Set;
- const mk=()=>new Promise((k,j)=>{peer=isHost?new Peer(id,opt):new Peer(opt);peer.on('open',k);peer.on('error',e=>{if(e.type==='peer-unavailable'){fail('その番号の部屋はない。');return}j(e)});peer.on('disconnected',()=>{if(!dead)setTimeout(()=>{if(!dead&&!peer.destroyed)peer.reconnect()},1500)})});
- for(let i=0;;i++)try{await to(mk(),12000);break}catch(e){peer?.destroy();if(!isHost||e.type!=='unavailable-id'||i>7)throw e;await new Promise(k=>setTimeout(k,2500))}
- const hook=c=>{all.add(c);c.on('open',()=>{conn=c});c.on('close',()=>all.delete(c));c.on('data',d=>{conn=c;recv(d)})};
- const dial=()=>{if(!dead)hook(peer.connect(id,{serialization:'json',reliable:true}))};
- if(isHost)peer.on('connection',hook);else{dial();var iv=setInterval(()=>{if(!conn?.open&&performance.now()-lastIn>6000&&run)dial()},5000)}
- return{send(o){for(const c of isHost?all:[conn])if(c?.open&&(c.dataChannel?.bufferedAmount||0)<60000)c.send(o)},close(){dead=true;clearInterval(iv);peer.destroy()}}}
+ if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls11-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;if(isHost){for(const q of o)recv(q.presence,q.updatedAt);return}let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
+ const now=()=>performance.now(),tH='jouheki-senki/'+c+'/h',tG='jouheki-senki/'+c+'/g',id='jouheki-room-'+c;
+ let dead=false,peer=null,conn=null,lastD=-1e9,via=-1,lastV=-1e9,ru=0,rb=0,rn=0,rk=null,ready;const all=new Set,seen_=[-1e9,-1e9],P0=new Promise(k=>ready=k);
+ const inR=i=>o=>{if(dead)return;if(isHost){seen_[i]=now();recv(o);return}if(now()-lastD<3000)return;if(via!==i&&now()-lastV<3500)return;via=i;lastV=now();recv(o)};
+ const M=(window.MQ_URLS||MQS).map((u,i)=>relay(u,isHost?tG:tH,inR(i),()=>ready()));
+ const hook=c=>{all.add(c);c.on('open',()=>{conn=c});c.on('close',()=>{all.delete(c);if(conn===c)conn=null});c.on('error',()=>{});c.on('data',d=>{conn=c;lastD=now();recv(d)})};
+ const dial=()=>{if(dead||conn?.open||!peer?.open)return;for(const c of all){try{c.close()}catch{}}all.clear();try{hook(peer.connect(id,{serialization:'json',reliable:true}))}catch{}};
+ const mk=()=>{if(dead)return;const opt=window.PEER_OPTS||{},p=peer=isHost?new Peer(id,opt):new Peer(opt);p.on('open',()=>{ready();if(!isHost)dial()});if(isHost)p.on('connection',hook);p.on('disconnected',()=>setTimeout(()=>{if(!dead&&peer===p&&!p.destroyed&&p.disconnected)try{p.reconnect()}catch{}},1500));p.on('error',e=>{if(dead||peer!==p||e.type==='peer-unavailable')return;if(p.destroyed||e.type==='unavailable-id'){peer=null;try{p.destroy()}catch{}setTimeout(mk,3000)}})};
+ if(!window.NO_PEER){if(window.Peer)mk();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=mk;document.head.append(s)}}
+ const iv=setInterval(()=>{if(!isHost)dial()},4500);
+ const wake=()=>{if(document.visibilityState!=='visible'||dead)return;M.forEach(m=>m.wake());if(peer?.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}};document.addEventListener('visibilitychange',wake);addEventListener('online',wake);
+ const T_={send(o){for(const c of isHost?all:[conn])if(c?.open&&(c.dataChannel?.bufferedAmount||0)<60000)try{c.send(o)}catch{}
+   const t=now();if(!isHost){if(conn?.open&&t-lastD<3000)return;if(t-rk<350)return;rk=t;M.forEach((m,i)=>{if(via<0||t-lastV>5000||i===via)m.pub(tG,o)});return}
+   if(!o.s){if(t-rk<900)return;rk=t;M.forEach(m=>m.pub(tH,o));return}
+   if(o.f==='b')rb=o;else ru=o;const L=M.filter((m,i)=>t-seen_[i]<6000);if(!L.length||t-rk<165)return;const q=++rn%4===0||!ru?rb:ru;if(q){rk=t;L.forEach(m=>m.pub(tH,q))}},
+  path:()=>isHost?'':conn?.open&&now()-lastD<3000?'直接':'中継',
+  close(){dead=true;clearInterval(iv);document.removeEventListener('visibilitychange',wake);removeEventListener('online',wake);M.forEach(m=>m.close());try{peer?.destroy()}catch{}}};
+ try{await to(P0,15000)}catch(e){T_.close();throw e}return T_}
 const why=e=>e?.message==='login'?'オンラインに接続できない。Claudeにログインして開いてほしい。':'つながらなかった。電波を確認してもう一度。';
 // gs: 参加者ごとの席・受領番号・最後の応答
 const seats=f=>{const o={};for(const[i,g]of gs)o[i]=f?[g.p,g.a]:g.p;return o};
@@ -491,13 +510,13 @@ async function host(g,c,st){const b=$('mk');b.disabled=true;$('er').textContent=
  for(const i in st||{})if(st[i]>=1&&st[i]<=3)gs.set(i,{p:st[i],a:0,e:'',t:-1,ai:false});
  const join=d=>{const u=[...gs.values()];if(!on&&!g){const p=[1,2,3].find(p=>!u.some(x=>x.p===p));if(!p)return null;const n={p,a:0,e:'',t:0,ai:false};gs.set(d.i,n);return n}
   for(const[i,x]of gs)if(x.t<0||performance.now()-x.t>5000){gs.delete(i);const n={...x,a:0,e:''};gs.set(d.i,n);return n}return null};
- const recv=d=>{if(!d||d.r!==1||typeof d.i!=='string'||d.i.length>20)return;const x=gs.get(d.i)||join(d);if(!x)return;if(x.h!==d.h||x.e!==d.e)x.t=performance.now();x.h=d.h;x.n=cln(d.n);NM[x.p]=x.n;if(d.e!==x.e){x.e=d.e;x.a=0}
+ const recv=d=>{if(d?.r===1&&d.v!==VER&&!on){$('lm').textContent='版の違うページから入ろうとしている人がいる。両方でページを読み込み直してほしい。';return}if(!d||d.r!==1||typeof d.i!=='string'||d.i.length>20)return;const x=gs.get(d.i)||join(d);if(!x)return;if(x.h!==d.h||x.e!==d.e)x.t=performance.now();x.h=d.h;x.n=cln(d.n);NM[x.p]=x.n;if(d.e!==x.e){x.e=d.e;x.a=0}
   if(!on)return;if(x.ai&&performance.now()-x.t<900&&G){x.ai=false;G.ty[x.p]=1;say(fn(x.p)+'の人が戻ってきた',2500)}
   if(Array.isArray(d.c))for(const q of d.c)if(Array.isArray(q)&&q[0]===x.a+1){x.a++;try{act(G,x.p,q[1])}catch{}}};
  try{T=await openT(code,true,recv,t=>title(t));$('er').textContent='';$('start').close();
-  $('bi').innerHTML=`<h2>部屋の番号</h2><p class="k big"></p><p>同じページを開いて、この番号を入れてもらう。最大4人。地図は${MAPS[mp].n}、建国期は${PC[pi]?PC[pi]/60+'分':'なし'}。</p><div id="ls"></div><div class="r seg" id="lc" role="group" aria-label="CPUの国の数"></div><button class="go" id="lg"></button><button id="lq">やめる</button>`;$('bi').children[1].textContent=code;
+  $('bi').innerHTML=`<h2>部屋の番号</h2><p class="k big"></p><p>同じページを開いて、この番号を入れてもらう。最大4人。全員が入るまで、この画面を開いたままにする。地図は${MAPS[mp].n}、建国期は${PC[pi]?PC[pi]/60+'分':'なし'}。</p><p id="lm"></p><div id="ls"></div><div class="r seg" id="lc" role="group" aria-label="CPUの国の数"></div><button class="go" id="lg"></button>${navigator.share&&!window.claude?'<button id="li">招待リンクを送る</button>':''}<button id="lq">やめる</button>`;if($('li'))$('li').onclick=()=>navigator.share({title:'城壁戦記',text:`城壁戦記で遊ぼう。部屋の番号は ${code}`,url:location.origin+location.pathname+'?r='+code}).catch(()=>{});$('bi').children[1].textContent=code;
   const live=()=>[...gs].filter(([,x])=>x.t>=0&&performance.now()-x.t<5000);let key='';
-  const draw=()=>{if(!on&&!g)for(const[i,x]of gs)if(x.t>=0&&performance.now()-x.t>8000)gs.delete(i);const l=live();if(!g)for(const p of[1,2,3])if(!l.some(([,x])=>x.p===p))NM[p]='';const h=1+(g?gs.size:l.length),mx=4-h,n=Math.min(nc,mx),k=l.map(([,x])=>x.p+x.n).join()+'|'+h+'|'+nc;T?.send({r:0,j:seats(1),n:h,nm:NM});if(k===key)return;key=k;
+  const draw=()=>{if(!on&&!g)for(const[i,x]of gs)if(x.t>=0&&performance.now()-x.t>8000)gs.delete(i);const l=live();if(!g)for(const p of[1,2,3])if(!l.some(([,x])=>x.p===p))NM[p]='';const h=1+(g?gs.size:l.length),mx=4-h,n=Math.min(nc,mx),k=l.map(([,x])=>x.p+x.n).join()+'|'+h+'|'+nc;T?.send({r:0,v:VER,j:seats(1),n:h,nm:NM});if(k===key)return;key=k;
    $('ls').innerHTML=[0,1,2,3].map(p=>{const me_=!p,a=me_||l.some(([,x])=>x.p===p),w=g&&[...gs.values()].some(x=>x.p===p);return`<span><s style="background:${C[p][0]}"></s>${NM[p]||FN[p].slice(0,1)}　${me_?'（自分）':a?'参加した':w?'戻るのを待っている':'空き'}</span>`}).join('');
    $('lc').hidden=!!g;$('lc').innerHTML=[0,1,2].filter(x=>x<=mx).map(x=>`<button data-n="${x}" class="${x===n?'on':''}">CPU ${x}国</button>`).join('');$('lg').textContent=g?'再開する':l.length?`${h}人で始める${n?'（CPU '+n+'国）':''}`:'参加を待っている';$('lg').disabled=!l.length};
   clearInterval(lob);lob=setInterval(draw,400);draw();
@@ -506,14 +525,16 @@ async function host(g,c,st){const b=$('mk');b.disabled=true;$('er').textContent=
   $('lg').onclick=()=>{const l=live();if(!l.length)return;clearInterval(lob);const t=performance.now();on=true;if(!g){gs=new Map(l.sort((a,b)=>a[1].p-b[1].p).map(([i,x],k)=>[i,{...x,p:k+1,a:0}]));setN([myn,...[...gs.values()].map(x=>x.n)]);g=newG(1+gs.size,Math.min(nc,3-gs.size),lv,nt,mp,PC[pi])}else{const k=[...gs.values()];k.forEach(x=>{x.ai=false;G=g;g.ty[x.p]=1})}for(const x of gs.values())if(x.t<0)x.t=t;begin(g,'host',0)};
   $('box').showModal()}catch(e){T?.close();T=null;$('er').textContent=why(e)}b.disabled=false}
 $('mk').onclick=()=>host();
-$('jn').onclick=async()=>{const c=$('rc').value.replace(/[０-９]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('er').textContent='4桁の番号を入れる。';return}$('jn').disabled=true;$('er').textContent='つないでいる…';
+$('jn').onclick=async()=>{const c=$('rc').value.replace(/[０-９]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('er').textContent='4桁の番号を入れる。';return}$('jn').disabled=true;$('er').textContent='つないでいる…';$('rc').blur();
  sess='';try{const o=JSON.parse(localStorage.getItem('castle-walls-seat'));if(o?.c===c&&Date.now()-o.t<7.2e6)sess=o.s}catch{}sess||=Math.random().toString(36).slice(2,10);try{localStorage.setItem('castle-walls-seat',JSON.stringify({c,s:sess,t:Date.now()}))}catch{}
- ep=Math.random().toString(36).slice(2,8);cmds=[];cn=0;let on=false,tm=0,wt=false,no=0;const fail=t=>{clearTimeout(tm);if(on&&run&&t.includes('番号'))return;title(t)};
- try{T=await openT(c,false,d=>{if(!d||d.r!==0)return;lastIn=performance.now();if(d.nm)setN(d.nm);const m=d.j?.[sess];if(!Array.isArray(m)||![1,2,3].includes(m[0])){no||=performance.now();if(!on&&performance.now()-no>6000)fail('この部屋は満員か、もう始まっている。');return}no=0;clearTimeout(tm);
+ ep=Math.random().toString(36).slice(2,8);cmds=[];cn=0;let on=false,tm=0,wt=false,no=0;const fail=t=>{clearTimeout(tm);if(on&&run)return;title(t)};
+ try{T=await openT(c,false,d=>{if(!d||d.r!==0)return;if(d.v!==VER){fail('ページの版が違う。全員でページを読み込み直してほしい。');return}lastIn=performance.now();if(d.nm)setN(d.nm);const m=d.j?.[sess];if(!Array.isArray(m)||![1,2,3].includes(m[0])){no||=performance.now();if(!on&&performance.now()-no>9000)fail('この部屋は満員か、もう始まっている。');return}no=0;clearTimeout(tm);
    if(typeof d.s!=='string'){if(!on&&(!wt||wt!==m[0]+'/'+d.n+NM)){wt=m[0]+'/'+d.n+NM;$('start').open&&$('start').close();$('bi').innerHTML=`<h2>部屋に入った</h2><p>${[0,1,2,3].filter(p=>NM[p]).map(p=>NM[p]).join('、')}${NM.some(Boolean)?'がいる。':''}いま${+d.n||2}人。あなたの色は<b>${FN[m[0]][0]}</b>の予定。部屋を作った人が始めるのを待っている。</p><button>やめる</button>`;$('bi').lastChild.onclick=()=>title();if(!$('box').open)$('box').showModal()}return}
-   if(!on){on=true;begin(null,'join',m[0]);cmds.push([++cn,{c:'g',a:'nt',v:nt}])}if(shown)return;cmds=cmds.filter(x=>x[0]>m[1]);try{const v=unpack(d.s,V);if(v?.gold)see(v)}catch{}},fail);mode='join';if(!on&&!wt)tm=setTimeout(()=>fail('部屋が見つからない。番号と、相手が待っているかを確認してほしい。'),14000)}catch(e){T?.close();T=null;mode='';$('er').textContent=why(e)}$('jn').disabled=false};
+   if(!on){on=true;begin(null,'join',m[0]);cmds.push([++cn,{c:'g',a:'nt',v:nt}])}if(shown)return;cmds=cmds.filter(x=>x[0]>m[1]);try{const v=unpack(d.s,V);if(v?.gold)see(v)}catch{}},fail);mode='join';if(!on&&!wt){$('start').close();$('bi').innerHTML=`<h2>部屋 ${c} を探している</h2><p>部屋を作った人は、番号の画面を開いたままにしてほしい。別のアプリに移っている間はつながらない。</p><button>やめる</button>`;$('bi').lastChild.onclick=()=>title();$('box').showModal();const Tn=T;tm=setTimeout(()=>{if(T===Tn&&!wt&&!on)fail('部屋が見つからなかった。番号が正しいか、全員が同じアドレスのページを開いているかを確認してほしい。')},60000)}}catch(e){T?.close();T=null;mode='';$('er').textContent=why(e)}$('jn').disabled=false};
 new ResizeObserver(()=>{size()}).observe($('f'));size();cards();ready.then(()=>{for(let p=0;p<4;p++){ua(p);ba(p)}cards();landK=''},()=>{$('er').textContent='絵を読み込めなかった。電波を確認して開き直してほしい。'});requestAnimationFrame(loop);
-const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&run?{G,mode,code}:{});const boot=d=>{if(d?.G?.u&&d.G.mp!=null){if(d.mode==='host')title();else begin(d.G,'cpu')}else title()};hot?.ready?hot.ready(boot):boot(hot?.data??{});
+{const q=new URLSearchParams(location.search),r=q.get('r');if(/^\d{4}$/.test(r||'')){$('rc').value=r;$('er').textContent='招待された部屋の番号を入れてある。名前を入れて「番号で入る」を押す。'}
+ if(location.protocol==='https:'&&!window.claude)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(t=>{const n=parseInt(t);if(n>VER&&q.get('v')!==String(n)&&!run&&!T){q.set('v',n);location.replace(location.pathname+'?'+q)}}).catch(()=>{})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&run?{G,mode,code}:{});const boot=d=>{if(d?.G?.u&&d.G.mp!=null){if(d.mode==='host')title();else begin(d.G,'cpu')}else{const e=$('er').textContent;title(e)}};hot?.ready?hot.ready(boot):boot(hot?.data??{});
 window.__t={look,cam,get S(){return S},get V(){return V},get G(){return G},get me(){return me},sx,sy};
 }
 </script>
