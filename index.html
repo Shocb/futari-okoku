@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>城壁戦記</title>
-<meta name="claude:search" content="中世が舞台の、最大4つの国が争うリアルタイム戦略ゲーム。農民・剣士・弓兵・騎士・投石機を指で動かし、四季と民心、食料と人口を見ながら、村を育て、同盟や停戦を結び、城壁と城門と塔を築いて敵の城を落とす。1人または2台のスマホで、CPUの帝国とも競う。立体的な城と兵士が動く緑の島の絵。Medieval RTS, castle building, base defense, real-time strategy.">
+<meta name="claude:search" content="中世が舞台の、最大4つの国が争うリアルタイム戦略ゲーム。農民・剣士・弓兵・騎士・投石機を指で動かし、四季と民心、食料と人口を見ながら、村を育て、同盟や停戦を結び、城壁と城門と塔を築いて敵の城を落とす。1人でも、最大4台のスマホをつないで4人でも遊べる。立体的な城と兵士が動く緑の島の絵。Medieval RTS, castle building, base defense, real-time strategy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#2b2733;--hi:#4a4357;--ink:#f7f2e8;--soft:#c9c0d0;--gold:#f4c245;--p0:#cf3a40;--p1:#3468d6}
@@ -33,10 +33,11 @@ footer{padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));display:grid;
 #tab button{min-height:38px;border-radius:8px 8px 0 0;background:#211d28;color:var(--soft)}#tab button.on{background:var(--hi);color:var(--ink)}
 #card{background:var(--hi);padding:5px;margin-top:-6px;border-radius:0 0 8px 8px;height:78px}
 #card button{position:relative;height:68px;background:linear-gradient(#4a4259,#2a2534);box-shadow:inset 0 1px #ffffff2b,0 2px 3px #0005;padding:2px;font-size:13px;overflow:hidden}#card button.on{background:var(--ink);color:#221d29}
-#card canvas{display:block;margin:-3px auto -5px;width:40px;height:40px}#card small{display:block;font-size:13px;color:var(--gold)}#card .on small{color:#8a5a00}
+#card button{white-space:nowrap;letter-spacing:-.6px;padding-inline:0}#card canvas{display:block;margin:-3px auto -5px;width:40px;height:40px}#card small{display:block;font-size:13px;color:var(--gold)}#card .on small{color:#8a5a00}
 #card em{position:absolute;right:3px;top:2px;font-style:normal;font-size:13px;background:var(--gold);color:#221a00;border-radius:7px;padding:0 5px}#card u{position:absolute;left:0;bottom:0;height:4px;background:var(--gold)}
 dialog{border:0;padding:0;width:min(430px,calc(100vw - 20px));max-height:calc(100% - 20px);border-radius:14px;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:#15121ad9}
 .in{padding:16px 18px 18px;display:grid;gap:11px}.in h1{font-size:40px}.in h2{font-size:22px}.in ul{margin:0;padding-left:1.2em;display:grid;gap:5px}
+#ls{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ls span{display:flex;align-items:center;gap:7px;background:var(--hi);border-radius:8px;padding:8px 10px;font-size:14px;font-weight:700}#ls s{width:14px;height:17px;border-radius:2px 2px 8px 8px;border:1.5px solid #fff;flex:none}
 #hero{display:block;width:100%;height:auto}input{width:100%;min-height:48px;font:700 24px/1 inherit;font-size:24px;letter-spacing:.2em;text-align:center;border:0;border-radius:8px;background:var(--ink);color:#221d29;-webkit-user-select:text;user-select:text}
 .big{font-size:60px;letter-spacing:.1em;text-align:center}#er{color:#ffd37a}#er:empty{display:none}
 </style></head><body>
@@ -53,7 +54,7 @@ dialog{border:0;padding:0;width:min(430px,calc(100vw - 20px));max-height:calc(10
 <div class="r seg" id="ol" role="group" aria-label="CPUの強さ"><button>やさしい</button><button>ふつう</button><button>つよい</button></div>
 <div class="r seg" id="on" role="group" aria-label="国の特色"></div><p id="ond"></p>
 <button id="solo" class="go" autofocus>ひとりで戦う</button>
-<h2>2台のスマホで対戦</h2><button id="mk" class="go">部屋を作る</button>
+<h2>2〜4人で対戦</h2><button id="mk" class="go">部屋を作る</button>
 <div class="r"><input id="rc" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="部屋の番号"><button id="jn">番号で入る</button></div>
 </div></dialog>
 <dialog id="box"><div class="in" id="bi"></div></dialog>
@@ -76,6 +77,7 @@ dialog{border:0;padding:0;width:min(430px,calc(100vw - 20px));max-height:calc(10
 <li><b>停止</b>：ひとりのときは、時間を止めたまま指示を出せる。</li>
 <li><b>城壁</b>：「建てる」で種類を選び、領地をなぞる。農民が来て築く。城壁は味方も通れないので、城門を忘れずに。</li>
 <li><b>攻城</b>：投石機は壁と城に強い。弓兵と塔は壁ごしに撃てる。</li>
+<li><b>人数</b>：4人まで一緒に遊べる。途中で抜けた人の国は20秒後にCPUが引き継ぎ、同じ番号で入り直すと続きを指揮できる。</li>
 <li><b>勝利</b>：最初はすべての国が敵どうし。城を落とすとその国は滅び、150金を奪える。最後まで残れば勝ち。</li>
 <li>30分で決着しなければ、城の体力と村の数で決まる。</li></ul>
 <button id="quit">やめて最初の画面へ</button><button class="go" id="hc">戦場に戻る</button></div></dialog>
@@ -252,9 +254,9 @@ function unpack(s){const r=atob(s);let i=0;const n=()=>{if(i>=r.length)throw Err
 <script>
 {
 const $=i=>document.getElementById(i),SAVE='castle-walls-v5',C=[['#cf3a40','#8f2029','#f0777a'],['#3468d6','#1f4295','#7fa6f7'],['#9440bd','#5f2480','#cd92ec'],['#4a4a56','#26262f','#b9b9c8']],OUT='#2a2028';
-let G=null,V=null,me=0,mode='',code='',T=null,ack=0,peerI='',cmds=[],cn=0,sess='',sel=new Set,tab=0,tool=-1,lost=false,lastIn=0,run=false,shown=false;
+let G=null,V=null,me=0,mode='',code='',T=null,gs=new Map,ep='',cmds=[],cn=0,sess='',sel=new Set,tab=0,tool=-1,lost=false,lastIn=0,run=false,shown=false;
 let paused=false,sheet=null,shk='',sta=0;const TX=[],pos=new Map,fx=[],seen={n:-1};let S=20,ox=0,oy=0,dpr=1,S0=20,SD=27,OX=0,OY=0,bs=48,cxw=W/2,cyw=H/2,full=false,ring=false,hold=0,mmT=0,alT=0,ohp=0,bgc=null,SNW=null,AUT=null,snw=0,aut=0,landK='';
-const fl=()=>me===1,sx=x=>ox+(fl()?W-x:x)*S,sy=y=>oy+(fl()?H-y:y)*S,ux=x=>fl()?W-(x-ox)/S:(x-ox)/S,uy=y=>fl()?H-(y-oy)/S:(y-oy)/S;
+const fl=()=>me===1||me===3,sx=x=>ox+(fl()?W-x:x)*S,sy=y=>oy+(fl()?H-y:y)*S,ux=x=>fl()?W-(x-ox)/S:(x-ox)/S,uy=y=>fl()?H-(y-oy)/S:(y-oy)/S;
 const ft=t=>fl()?N-1-t:t;
 /* 絵 */
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -343,7 +345,7 @@ const mj=e=>{const r=$('mm').getBoundingClientRect();cam((e.clientX-r.left)/r.wi
 /* 操作 */
 let sayT=0;const say=(t,ms=2200)=>{$('say').innerHTML='';if(t){const s=document.createElement('span');s.textContent=t;$('say').append(s)}clearTimeout(sayT);if(ms)sayT=setTimeout(()=>{$('say').textContent=''},ms)};
 function send(c){if(!run||lost)return;if(V?.hp[me]===0){say('城が落ちたので観戦中');return}if(mode==='join'){cmds.push([++cn,c]);T?.send(gmsg())}else act(G,me,c)}
-const gmsg=()=>({r:1,i:sess,c:cmds.slice(0,12),h:Date.now()/500|0});
+const gmsg=()=>({r:1,i:sess,e:ep,c:cmds.slice(0,12),h:Date.now()/500|0});
 const cc=$('c'),pt=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},tileAt=(x,y)=>{const a=ux(x),b=uy(y);return a<0||b<0||a>=W||b>=H?-1:tl(a|0,b|0)};
 const addT=t=>{if(t<0||drag.ts.includes(t))return;if(tool===DEMO){if(V.b[t]?.p===me)drag.ts.push(t);return}if(!canPlace(V,me,t)){if(!drag.ts.length)drag.bad=landOf(V,t)===me?'そこには建てられない':'自分の色の領地にだけ建てられる';return}if(Object.values(V.b).filter(b=>b.p===me).length+drag.ts.length>=BMAX){drag.bad='建物は70個まで';return}if((drag.ts.length+1)*BK[tool].c>V.gold[me]){drag.bad='金が足りない';return}if(tool===2&&drag.ts.length)return;drag.ts.push(t)};
 const ps_=new Map,pc=()=>{const[a,b]=[...ps_.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])||1]};
@@ -386,7 +388,7 @@ function open_(o){sheet=o;shk='';sheetR()}
 function sheetR(){const e=$('sheet');if(!sheet||!V||V.over||sheet.d!=null&&V.hp[sheet.d]<=0||sheet.o&&!V.of[me]){e.hidden=true;sheet=null;return}let h='',b=[];const g=V.gold[me];
  if(sheet.o){const o=OFR[V.of[me]];h=`<h2>${o.n}</h2><p>${o.t}。あと${V.ox[me]}秒で去る。</p>`;b=[['oy','受ける',o.g?g<o.g:V.food[me]<o.f,1],['on','断る']]}
  else if(sheet.v!=null){const v=V.v[sheet.v],mine=v.o===me;h=`<h2>${VN[v.k]}${v.l?' Lv'+v.l:''}</h2><p>${mine?'自分の村':v.o<0?'どの国のものでもない':FN[v.o]+'の村'}。金 +${goldV(v).toFixed(1)}、食料 +${(.25+(v.k===1?.7*v.l*FM[sea(V)]:0)).toFixed(1)}（毎秒）${v.k===3?`。近づく敵を撃ち、占領に${capT(v)}秒かかる`:''}</p>`;if(mine)b=[1,2,3].map(k=>{const c=v.k===k?VC[v.l]:VC[0],n=v.k===k?(c?`Lv${v.l+1}に育てる`:'最高まで育った'):VN[k]+(v.k?'に変える':'にする');return[`v${k}`,`${n}<small>${c?c+'金　':''}${['','食料+0.7','金+0.9','弓で守る'][k]}</small>`,!c||g<c]});else h+='<p>兵を旗のそばに置くと占領できる。</p>'}
- else{const p=sheet.d,r=V.rel[me][p],o=V.op[p][me],cpu=V.ty[p]===2,al=alive(V).length>2&&ally(V,me)<0&&ally(V,p)<0&&r<2,oa=ally(V,p);h=`<h2>${FN[p]}：${RN[r]}${r===1?`（残り${V.tr[me][p]}秒）`:''}</h2><p>${cpu?'こちらへの気持ち：'+(o<-30?'憎んでいる':o<-5?'冷たい':o<15?'ふつう':o<38?'親しい':'信頼している')+'。':'相手はもう一人のプレイヤー。'}${oa>=0&&oa!==me?FN[oa]+'と同盟中。':''}兵${V.u.filter(u=>u.p===p&&u.k).length}人</p>`;const q=V.rq[p][me];
+ else{const p=sheet.d,r=V.rel[me][p],o=V.op[p][me],cpu=V.ty[p]===2,al=alive(V).length>2&&ally(V,me)<0&&ally(V,p)<0&&r<2,oa=ally(V,p);h=`<h2>${FN[p]}：${RN[r]}${r===1?`（残り${V.tr[me][p]}秒）`:''}</h2><p>${cpu?'こちらへの気持ち：'+(o<-30?'憎んでいる':o<-5?'冷たい':o<15?'ふつう':o<38?'親しい':'信頼している')+'。':'プレイヤーが率いる国。'}${oa>=0&&oa!==me?FN[oa]+'と同盟中。':''}兵${V.u.filter(u=>u.p===p&&u.k).length}人</p>`;const q=V.rq[p][me];
   if(q){h+=`<p class="rq">${q===1?'3分間の停戦':'同盟'}を申し込まれている。</p>`;b.push(['y','受ける',false,1],['n','断る'])}
   else{if(r===0)b.push(['t',V.rq[me][p]===1?'返事待ち':'停戦を頼む<small>3分間</small>',!!V.rq[me][p]]);if(r<2)b.push(['a',V.rq[me][p]===2?'返事待ち':`同盟を頼む<small>${al?'共に戦い共に勝つ':alive(V).length<3?'残り2国では不可':'同盟は1国だけ'}</small>`,!al||!!V.rq[me][p]]);b.push(['g','金を贈る<small>50金　親しくなる</small>',g<50]);if(r)b.push(['w',(r===2?'同盟':'停戦')+'を破る<small>恨みを買う</small>'])}}
  const html=h+'<div class="r">'+b.map(([a,t,x,y])=>`<button data-a="${a}"${x?' disabled':''}${y?' class="go"':''}>${t}</button>`).join('')+'</div><button id="shx" data-a="x" aria-label="閉じる">×</button>';if(html!==shk){shk=html;e.innerHTML=html}e.hidden=false}
@@ -403,39 +405,62 @@ function see(v){V=v;if(seen.n<0)seen.n=v.ev.length?v.ev.at(-1)[0]:0;for(const e 
 /* 進行 */
 let acc=0,lt=0,ps=0,sv=0,hb=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.25,(now-lt)/1000||0);lt=now;
- if(G&&(run||shown)&&mode!=='join'){const pause=mode==='host'&&lost;if(run&&!pause&&!paused&&!$('help').open||run&&mode==='host'&&!pause){acc+=dt;while(acc>=.05){acc-=.05;tick(G,.05)}}
-  if(now-ps>110){ps=now;const s=pack(G);see(unpack(s));if(mode==='host')T?.send({r:0,s,a:ack,j:peerI})}
-  if(run&&now-sv>3000){sv=now;try{localStorage.setItem(SAVE,JSON.stringify({G,mode,code}))}catch{}}}
+ if(G&&(run||shown)&&mode!=='join'){const pause=mode==='host'&&run&&absent();if(run&&!pause&&!paused&&!$('help').open||run&&mode==='host'&&!pause){acc+=dt;while(acc>=.05){acc-=.05;tick(G,.05)}}
+  if(now-ps>110){ps=now;const s=pack(G);see(unpack(s));if(mode==='host')T?.send({r:0,s,j:seats(1)})}
+  if(run&&now-sv>3000){sv=now;try{localStorage.setItem(SAVE,JSON.stringify({G,mode,code,seats:mode==='host'?seats():0}))}catch{}}}
  if(mode==='join'&&T&&now-hb>400){hb=now;T.send(gmsg())}
- if(run&&(mode==='host'||mode==='join')){const l=performance.now()-lastIn>5000;if(l!==lost){lost=l;say(l?'相手の応答を待っている':'つながった',l?0:1500)}}
+ if(run&&mode==='join'){const l=performance.now()-lastIn>5000;if(l!==lost){lost=l;say(l?'部屋を作った人の応答を待っている':'つながった',l?0:1500)}}
  if(bgc&&IM.units&&IM.units_m&&IM.build&&IM.build_m){paint(now);mini(now)}}
-function begin(g,m){G=g;mode=m;V=null;pos.clear();fx.length=0;paused=false;sheet=null;seN=-1;snw=aut=0;$('sheet').hidden=true;seen.n=-1;sel=new Set;tool=-1;tab=0;shown=false;lost=false;run=true;acc=0;lastIn=performance.now();me=m==='join'?1:0;landK='';ground();for(const d of['start','box','help'])if($(d).open)$(d).close();cards();if(G)see(unpack(pack(G)));S=SD;look(CS[me].cx+(CS[me].cx<W/2?3:-3),CS[me].cy+(CS[me].cy<H/2?4:-4),SD);ohp=0;ring=false;say(FN[me]+'を率いる。まず畑と家で国を育てる',4000);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}
+function begin(g,m,p=0){G=g;mode=m;V=null;pos.clear();fx.length=0;paused=false;sheet=null;seN=-1;snw=aut=0;$('sheet').hidden=true;seen.n=-1;sel=new Set;tool=-1;tab=0;shown=false;lost=false;run=true;acc=0;lastIn=performance.now();me=p;landK='';ground();for(const d of['start','box','help'])if($(d).open)$(d).close();cards();if(G)see(unpack(pack(G)));S=SD;look(CS[me].cx+(CS[me].cx<W/2?3:-3),CS[me].cy+(CS[me].cy<H/2?4:-4),SD);ohp=0;ring=false;say(FN[me]+'を率いる。まず畑と家で国を育てる',4000);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}
 function end(o){const won=o!==5&&V.wm>>me&1,two=V.wm&(V.wm-1),w=o===5?'引き分け':won?(two?'同盟の勝利':'天下統一'):'敗北',wn=[0,1,2,3].filter(p=>V.wm>>p&1).map(p=>FN[p]).join('と');try{localStorage.removeItem(SAVE)}catch{}$('bi').innerHTML=`<h1></h1><p></p><button class="go">最初の画面へ</button>`;const[a,b,c]=$('bi').children;a.textContent=w;b.textContent=(o===5?'互角の戦いだった。':V.t>=LIMIT?`時間切れ。城の体力と村の数で${wn}が勝った。`:won?(two?wn+'が共に島を治めた。':'ほかの勢力はすべて滅んだ。'):V.hp[me]===0?`城が落ちた。${wn}が覇権を握った。`:`${wn}が勝ち残った。`)+`戦いは${V.t/60|0}分${V.t%60}秒。`;c.onclick=title;$('box').showModal()}
-function title(t){T?.close();T=null;run=false;G=null;mode='';for(const d of['box','help'])if($(d).open)$(d).close();$('er').textContent=typeof t==='string'?t:'';let s=null;try{s=JSON.parse(localStorage.getItem(SAVE))}catch{}$('res').hidden=!(s?.G?.u&&s.G.nt);$('res').onclick=()=>{G=null;if(s.mode==='host')host(s.G,s.code);else begin(s.G,'cpu')};if(!$('start').open)$('start').showModal()}
+function title(t){clearInterval(lob);T?.close();T=null;run=false;G=null;mode='';for(const d of['box','help'])if($(d).open)$(d).close();$('er').textContent=typeof t==='string'?t:'';let s=null;try{s=JSON.parse(localStorage.getItem(SAVE))}catch{}$('res').hidden=!(s?.G?.u&&s.G.nt);$('res').onclick=()=>{G=null;if(s.mode==='host')host(s.G,s.code,s.seats);else begin(s.G,'cpu')};if(!$('start').open)$('start').showModal()}
 let nc=2,lv=1,nt=0;$('on').innerHTML=NT.map(n=>`<button>${n.n}</button>`).join('');try{const o=JSON.parse(localStorage.getItem(SAVE+'-o'));if(o){nc=Math.min(3,Math.max(0,o.nc|0));lv=Math.min(2,Math.max(0,o.lv|0));nt=Math.min(3,Math.max(0,o.nt|0))}}catch{}
-function opts(){for(const[i,v]of[['oc',nc],['ol',lv],['on',nt]])[...$(i).children].forEach((b,j)=>b.classList.toggle('on',j===v));$('ond').textContent='国の特色：'+NT[nt].e;$('solo').textContent=`ひとりで戦う（CPU ${Math.max(1,nc)}国）`;$('mk').textContent=`部屋を作る（2人＋CPU ${Math.min(2,nc)}国）`;try{localStorage.setItem(SAVE+'-o',JSON.stringify({nc,lv,nt}))}catch{}}
+function opts(){for(const[i,v]of[['oc',nc],['ol',lv],['on',nt]])[...$(i).children].forEach((b,j)=>b.classList.toggle('on',j===v));$('ond').textContent='国の特色：'+NT[nt].e;$('solo').textContent=`ひとりで戦う（CPU ${Math.max(1,nc)}国）`;$('mk').textContent='部屋を作る（2〜4人）';try{localStorage.setItem(SAVE+'-o',JSON.stringify({nc,lv,nt}))}catch{}}
 $('oc').onclick=e=>{const b=e.target.closest('button');if(b){nc=[...$('oc').children].indexOf(b);opts()}};$('ol').onclick=e=>{const b=e.target.closest('button');if(b){lv=[...$('ol').children].indexOf(b);opts()}};$('on').onclick=e=>{const b=e.target.closest('button');if(b){nt=[...$('on').children].indexOf(b);opts()}};opts();
 $('solo').onclick=()=>begin(newG(1,Math.max(1,nc),lv,nt),'cpu');
 $('menu').onclick=()=>$('help').showModal();$('hc').onclick=()=>$('help').close();$('quit').onclick=()=>title();$('start').oncancel=$('box').oncancel=e=>e.preventDefault();
 /* 通信：Claude上ではroom、それ以外ではWebRTC */
 const to=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),ms))]);
 async function openT(c,isHost,recv,fail){
- if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls5-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
+ if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls6-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;if(isHost){for(const q of o)recv(q.presence,q.updatedAt);return}let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
  if(!window.Peer)await to(new Promise((k,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=k;s.onerror=()=>j(Error('net'));document.head.append(s)}),15000);
- const id='jouheki-senki5-'+c,opt=window.PEER_OPTS||{};let peer,conn=null,dead=false;
+ const id='jouheki-senki6-'+c,opt=window.PEER_OPTS||{};let peer,conn=null,dead=false;const all=new Set;
  const mk=()=>new Promise((k,j)=>{peer=isHost?new Peer(id,opt):new Peer(opt);peer.on('open',k);peer.on('error',e=>{if(e.type==='peer-unavailable'){fail('その番号の部屋はない。');return}j(e)});peer.on('disconnected',()=>{if(!dead)setTimeout(()=>{if(!dead&&!peer.destroyed)peer.reconnect()},1500)})});
  for(let i=0;;i++)try{await to(mk(),12000);break}catch(e){peer?.destroy();if(!isHost||e.type!=='unavailable-id'||i>7)throw e;await new Promise(k=>setTimeout(k,2500))}
- const hook=c=>{c.on('open',()=>{conn=c});c.on('data',d=>{conn=c;recv(d)})};
+ const hook=c=>{all.add(c);c.on('open',()=>{conn=c});c.on('close',()=>all.delete(c));c.on('data',d=>{conn=c;recv(d)})};
  const dial=()=>{if(!dead)hook(peer.connect(id,{serialization:'json',reliable:true}))};
  if(isHost)peer.on('connection',hook);else{dial();var iv=setInterval(()=>{if(!conn?.open&&performance.now()-lastIn>6000&&run)dial()},5000)}
- return{send(o){if(conn?.open&&(conn.dataChannel?.bufferedAmount||0)<60000)conn.send(o)},close(){dead=true;clearInterval(iv);peer.destroy()}}}
+ return{send(o){for(const c of isHost?all:[conn])if(c?.open&&(c.dataChannel?.bufferedAmount||0)<60000)c.send(o)},close(){dead=true;clearInterval(iv);peer.destroy()}}}
 const why=e=>e?.message==='login'?'オンラインに接続できない。Claudeにログインして開いてほしい。':'つながらなかった。電波を確認してもう一度。';
-async function host(g,c){const b=$('mk');b.disabled=true;$('er').textContent='部屋を作っている…';code=c||String(1000+Math.random()*9000|0);peerI='';ack=0;let on=false;
- try{T=await openT(code,true,d=>{if(!d||d.r!==1||typeof d.i!=='string')return;lastIn=performance.now();if(d.i!==peerI){peerI=d.i;ack=0}if(!on){on=true;begin(g||newG(2,Math.min(2,nc),lv,nt),'host');lastIn=performance.now()}if(Array.isArray(d.c))for(const x of d.c)if(Array.isArray(x)&&x[0]===ack+1){ack++;try{act(G,1,x[1])}catch{}}},t=>title(t));
-  T.send({r:0});$('er').textContent='';$('start').close();$('bi').innerHTML='<h2>部屋の番号</h2><p class="k big"></p><p>相手に同じページを開いてもらい、この番号を入れてもらう。入ると戦いが始まる。</p><button>やめる</button>';$('bi').children[1].textContent=code;$('bi').lastChild.onclick=()=>title();$('box').showModal()}catch(e){T?.close();T=null;$('er').textContent=why(e)}b.disabled=false}
+// gs: 参加者ごとの席・受領番号・最後の応答
+const seats=f=>{const o={};for(const[i,g]of gs)o[i]=f?[g.p,g.a]:g.p;return o};
+function absent(){const n=performance.now();let w=null;for(const g of gs.values()){if(G.hp[g.p]<=0||g.ai)continue;const q=n-g.t;if(q>20000){g.ai=true;G.ty[g.p]=2;say(FN[g.p]+'は応答がないため、CPUが引き継いだ',4000);continue}if(q>5000)w=g}if(!w!==!lost){lost=!!w;say(w?FN[w.p]+'の応答を待っている。20秒でCPUに交代':'つながった',w?0:1500)}return!!w}
+let lob=0;
+async function host(g,c,st){const b=$('mk');b.disabled=true;$('er').textContent='部屋を作っている…';code=c||String(1000+Math.random()*9000|0);gs=new Map;let on=false;
+ for(const i in st||{})if(st[i]>=1&&st[i]<=3)gs.set(i,{p:st[i],a:0,e:'',t:-1,ai:false});
+ const join=d=>{const u=[...gs.values()];if(!on&&!g){const p=[1,2,3].find(p=>!u.some(x=>x.p===p));if(!p)return null;const n={p,a:0,e:'',t:0,ai:false};gs.set(d.i,n);return n}
+  for(const[i,x]of gs)if(x.t<0||performance.now()-x.t>5000){gs.delete(i);const n={...x,a:0,e:''};gs.set(d.i,n);return n}return null};
+ const recv=d=>{if(!d||d.r!==1||typeof d.i!=='string'||d.i.length>20)return;const x=gs.get(d.i)||join(d);if(!x)return;if(x.h!==d.h||x.e!==d.e)x.t=performance.now();x.h=d.h;if(d.e!==x.e){x.e=d.e;x.a=0}
+  if(!on)return;if(x.ai&&performance.now()-x.t<900&&G){x.ai=false;G.ty[x.p]=1;say(FN[x.p]+'の人が戻ってきた',2500)}
+  if(Array.isArray(d.c))for(const q of d.c)if(Array.isArray(q)&&q[0]===x.a+1){x.a++;try{act(G,x.p,q[1])}catch{}}};
+ try{T=await openT(code,true,recv,t=>title(t));$('er').textContent='';$('start').close();
+  $('bi').innerHTML='<h2>部屋の番号</h2><p class="k big"></p><p>同じページを開いて、この番号を入れてもらう。最大4人。</p><div id="ls"></div><div class="r seg" id="lc" role="group" aria-label="CPUの国の数"></div><button class="go" id="lg"></button><button id="lq">やめる</button>';$('bi').children[1].textContent=code;
+  const live=()=>[...gs].filter(([,x])=>x.t>=0&&performance.now()-x.t<5000);let key='';
+  const draw=()=>{if(!on&&!g)for(const[i,x]of gs)if(x.t>=0&&performance.now()-x.t>8000)gs.delete(i);const l=live(),h=1+(g?gs.size:l.length),mx=4-h,n=Math.min(nc,mx),k=l.map(([,x])=>x.p).join()+'|'+h+'|'+nc;T?.send({r:0,j:seats(1),n:h});if(k===key)return;key=k;
+   $('ls').innerHTML=[0,1,2,3].map(p=>{const me_=!p,a=me_||l.some(([,x])=>x.p===p),w=g&&[...gs.values()].some(x=>x.p===p);return`<span><s style="background:${C[p][0]}"></s>${FN[p].slice(0,1)}　${me_?'自分':a?'参加した':w?'戻るのを待っている':'空き'}</span>`}).join('');
+   $('lc').hidden=!!g;$('lc').innerHTML=[0,1,2].filter(x=>x<=mx).map(x=>`<button data-n="${x}" class="${x===n?'on':''}">CPU ${x}国</button>`).join('');$('lg').textContent=g?'再開する':l.length?`${h}人で始める${n?'（CPU '+n+'国）':''}`:'参加を待っている';$('lg').disabled=!l.length};
+  clearInterval(lob);lob=setInterval(draw,400);draw();
+  $('lc').onclick=e=>{const b=e.target.closest('button');if(b){nc=+b.dataset.n;opts();draw()}};
+  $('lq').onclick=()=>title();
+  $('lg').onclick=()=>{const l=live();if(!l.length)return;clearInterval(lob);const t=performance.now();on=true;if(!g){gs=new Map(l.sort((a,b)=>a[1].p-b[1].p).map(([i,x],k)=>[i,{...x,p:k+1,a:0}]));g=newG(1+gs.size,Math.min(nc,3-gs.size),lv,nt)}else{const k=[...gs.values()];k.forEach(x=>{x.ai=false;G=g;g.ty[x.p]=1})}for(const x of gs.values())if(x.t<0)x.t=t;begin(g,'host',0)};
+  $('box').showModal()}catch(e){T?.close();T=null;$('er').textContent=why(e)}b.disabled=false}
 $('mk').onclick=()=>host();
-$('jn').onclick=async()=>{const c=$('rc').value.replace(/[０-９]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('er').textContent='4桁の番号を入れる。';return}$('jn').disabled=true;$('er').textContent='つないでいる…';sess=Math.random().toString(36).slice(2,10);cmds=[];cn=0;let on=false,tm=0;const fail=t=>{clearTimeout(tm);if(on&&run&&t.includes('番号'))return;title(t)};
- try{T=await openT(c,false,d=>{if(!d||d.r!==0)return;lastIn=performance.now();if(d.j!==sess||typeof d.s!=='string')return;if(!on){on=true;clearTimeout(tm);begin(null,'join');cmds.push([++cn,{c:'g',a:'nt',v:nt}])}if(shown)return;cmds=cmds.filter(x=>x[0]>d.a);try{see(unpack(d.s))}catch{}},fail);mode='join';if(!on)tm=setTimeout(()=>fail('部屋が見つからない。番号と、相手が待っているかを確認してほしい。'),14000)}catch(e){T?.close();T=null;mode='';$('er').textContent=why(e)}$('jn').disabled=false};
+$('jn').onclick=async()=>{const c=$('rc').value.replace(/[０-９]/g,x=>String.fromCharCode(x.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('er').textContent='4桁の番号を入れる。';return}$('jn').disabled=true;$('er').textContent='つないでいる…';
+ sess='';try{const o=JSON.parse(localStorage.getItem('castle-walls-seat'));if(o?.c===c&&Date.now()-o.t<7.2e6)sess=o.s}catch{}sess||=Math.random().toString(36).slice(2,10);try{localStorage.setItem('castle-walls-seat',JSON.stringify({c,s:sess,t:Date.now()}))}catch{}
+ ep=Math.random().toString(36).slice(2,8);cmds=[];cn=0;let on=false,tm=0,wt=false,no=0;const fail=t=>{clearTimeout(tm);if(on&&run&&t.includes('番号'))return;title(t)};
+ try{T=await openT(c,false,d=>{if(!d||d.r!==0)return;lastIn=performance.now();const m=d.j?.[sess];if(!Array.isArray(m)||![1,2,3].includes(m[0])){no||=performance.now();if(!on&&performance.now()-no>6000)fail('この部屋は満員か、もう始まっている。');return}no=0;clearTimeout(tm);
+   if(typeof d.s!=='string'){if(!on&&(!wt||wt!==m[0]+'/'+d.n)){wt=m[0]+'/'+d.n;$('start').open&&$('start').close();$('bi').innerHTML=`<h2>部屋に入った</h2><p>あなたは<b>${FN[m[0]]}</b>の候補。いま${+d.n||2}人。部屋を作った人が始めるのを待っている。</p><button>やめる</button>`;$('bi').lastChild.onclick=()=>title();if(!$('box').open)$('box').showModal()}return}
+   if(!on){on=true;begin(null,'join',m[0]);cmds.push([++cn,{c:'g',a:'nt',v:nt}])}if(shown)return;cmds=cmds.filter(x=>x[0]>m[1]);try{see(unpack(d.s))}catch{}},fail);mode='join';if(!on&&!wt)tm=setTimeout(()=>fail('部屋が見つからない。番号と、相手が待っているかを確認してほしい。'),14000)}catch(e){T?.close();T=null;mode='';$('er').textContent=why(e)}$('jn').disabled=false};
 new ResizeObserver(()=>{size()}).observe($('f'));size();cards();ready.then(()=>{for(let p=0;p<4;p++){ua(p);ba(p)}cards();landK=''},()=>{$('er').textContent='絵を読み込めなかった。電波を確認して開き直してほしい。'});requestAnimationFrame(loop);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&run?{G,mode,code}:{});const boot=d=>{if(d?.G?.u&&d.G.nt){if(d.mode==='host')title();else begin(d.G,'cpu')}else title()};hot?.ready?hot.ready(boot):boot(hot?.data??{});
 window.__t={look,cam,get S(){return S},get V(){return V},get G(){return G},get me(){return me},sx,sy};
