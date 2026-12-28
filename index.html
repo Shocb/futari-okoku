@@ -63,7 +63,7 @@ dialog{border:0;padding:0;width:min(430px,calc(100vw - 20px));max-height:calc(10
 <li><b>引く</b>：自分の城をタップすると、戦わずに戻る。</li>
 <li><b>金</b>：労働者が鉱山から城か村へ運ぶ。放っておいても働く。</li>
 <li><b>食料</b>：兵も労働者も毎秒食べる。畑を作るか農村を育てて増やす。尽きると兵が弱り、新しく雇えない。</li>
-<li><b>人口</b>：最初は14人まで。家を1軒建てるごとに4人増え、36人が上限。</li>
+<li><b>人口</b>：最初は14人まで。家が1軒できるごとに労働者が2人住みつき、上限も4人増える。最大50人。</li>
 <li><b>季節</b>：1分ごとに変わる。秋は畑がよく実り、冬はほとんど実らない。食料は300までためられる。</li>
 <li><b>民心</b>：「内政」で税を選ぶ。民心が75以上なら仕事と訓練が速く、20を切ると反乱が起きる。祭りで上がる。</li>
 <li><b>出来事</b>：盗賊、豊作、疫病、行商人などが訪れる。盗賊は、狙われた村に兵を置けば追い払える。</li>
@@ -121,7 +121,7 @@ const BK=[{n:'城壁',c:5,hp:220,t:2},{n:'城門',c:15,hp:200,t:3},{n:'塔',c:80
 const UPN=[{n:'武器',c:[80,150,250],e:'攻撃+20%'},{n:'鎧',c:[70,130,220],e:'被害-13%'},{n:'石工',c:[70,130,220],e:'建物+35%'}];
 const SN=['春','夏','秋','冬'],YEAR=240,sea=G=>(G.t/60|0)%4,FM=[1,1.2,1.7,.15],NT=[{n:'商業',e:'金の収入+20%'},{n:'農業',e:'畑と農村の食料+30%'},{n:'武勇',e:'攻撃+12%、訓練が速い'},{n:'築城',e:'建物が30%頑丈、建設が速い'}],TAXN=['軽い税','並の税','重い税'];
 const OFR=[,{n:'食料の行商人',t:'食料100を60金で買わないか',g:60},{n:'穀物商',t:'食料80を70金で買い取りたい',f:80},{n:'傭兵団',t:'120金で剣士4人が加わる',g:120}];
-const CHP=2000,CAP=36,LIMIT=1800,BMAX=70,VC=[50,90,140],VN=['村','農村','市場','砦'],DEMO=5;
+const CHP=2000,CAP=50,LIMIT=1800,BMAX=70,VC=[50,90,140],VN=['村','農村','市場','砦'],DEMO=5;
 const landOf=(G,t)=>near[t]<4?(G.hp[near[t]]>0?near[t]:-1):G.v[near[t]-4].o;
 // 外交 rel: 0戦争 1停戦 2同盟
 const hos=(G,a,b)=>a!==b&&a>=0&&b>=0&&G.rel[a][b]===0&&G.t>=G.pc,ally=(G,p)=>[0,1,2,3].find(q=>q!==p&&G.rel[p][q]===2&&G.hp[q]>0)??-1,capT=v=>v.k===3?3+2*v.l:3;
@@ -180,7 +180,7 @@ function fight(G,u,g,dt){const K=UK[u.k];let e=null;if(g.i!=null){e=G.u.find(q=>
  if(r2>0){if(K.r>1&&tdist(u,r2-1)<=K.r||tdist(u,r2-1)<.6)strike(G,u,null,r2-1);else step(G,u,u.x+(tx(r2-1)+.5-u.x)*dt,u.y+(ty(r2-1)+.5-u.y)*dt)}return r2>=0}
 function farmer(G,u,dt){const o=u.o;if(u.h>0)u.h-=dt;
  if(!o||o.a==='mine'){u.tt-=dt;if(u.tt<=0&&!u.cy){u.tt=.5;const fs=G.u.filter(q=>q.p===u.p&&!q.k),bl=fs.filter(q=>q.o?.a==='build').length;let best=-1,bv=1e9;if(u.h<=0&&bl<Math.ceil(fs.length/2))for(const k in G.b){const b=G.b[k];if(b.p!==u.p||b.dn)continue;const c=fs.filter(q=>q.o?.t===+k).length;const v=td(u,+k)+c*4;if(c<2&&v<bv&&field(G,+k,u.p)[at(u)]<1e8){bv=v;best=+k}}if(best>=0){u.o={a:'build',t:best};return}}}
- if(o?.a==='build'){const b=G.b[o.t];if(!b||b.p!==u.p||b.dn&&b.hp>=bmax(G,u.p,b.k)){u.o=null;return}if(td(u,o.t)<.45){u.a=2;u.f=tx(o.t)+.5<u.x?1:0;const m=bmax(G,u.p,b.k);b.hp=Math.min(m,b.hp+m*dt/BK[b.k].t*(G.nt[u.p]===3?1.5:1));if(!b.dn&&b.hp>=m-.01){b.dn=1;G.ver++}}else if(walk(G,u,tx(o.t)+.5,ty(o.t)+.5,dt)<0)u.o=null;return}
+ if(o?.a==='build'){const b=G.b[o.t];if(!b||b.p!==u.p||b.dn&&b.hp>=bmax(G,u.p,b.k)){u.o=null;return}if(td(u,o.t)<.45){u.a=2;u.f=tx(o.t)+.5<u.x?1:0;const m=bmax(G,u.p,b.k);b.hp=Math.min(m,b.hp+m*dt/BK[b.k].t*(G.nt[u.p]===3?1.5:1));if(!b.dn&&b.hp>=m-.01){b.dn=1;G.ver++;if(b.k===4){let n=0;for(;n<2&&G.u.filter(q=>q.p===u.p).length<popCap(G,u.p);n++){spawn(G,u.p,0);const q=G.u.at(-1);q.x=u.x;q.y=u.y}ev(G,12,tx(o.t)+.5,ty(o.t)+.5,u.p,n)}}}else if(walk(G,u,tx(o.t)+.5,ty(o.t)+.5,dt)<0)u.o=null;return}
  if(u.h>0)return;
  if(!u.cy){let m=o?.m;if(m==null){let v=1e9;for(const t of MINES.map(t=>[td(u,t),t]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(q=>q[1])){const d=field(G,t,u.p)[at(u)];if(d<v){v=d;m=t}}if(v>1e8)return}
   if(td(u,m)<.5){u.a=2;u.f=tx(m)+.5<u.x?1:0;u.w+=dt*(G.md[u.p]>=75?1.2:G.md[u.p]<30?.75:1);if(u.w>2.4){u.w=0;u.cy=1}}else{const r=walk(G,u,tx(m)+.5,ty(m)+.5,dt);if(r>0)strike(G,u,null,r-1)}}
@@ -243,7 +243,7 @@ function think(G,p,dt){const A=G.ai[p];A.n-=dt;if(A.n>0)return;A.nn=A.n=[2.4,1.4
  const foes=G.u.filter(u=>hos(G,p,u.p)&&u.k&&cdist(u,p)<6.5),pc=popCap(G,p),bn=k=>Object.values(G.b).filter(b=>b.p===p&&b.k===k).length,net=foodIn(G,p,1)*inc(G,p)-foodOut(G,p)+Object.values(G.b).filter(b=>b.p===p&&b.k===3&&!b.dn).length*.35;
  const put=(k,l)=>{for(const[x,y]of l){const t=M(x,y);if(canPlace(G,p,t)){act(G,p,{c:'b',k,ts:[t]});return}}};
  if(!foes.length){if(net<(m.length>pc-6?1:.6)&&bn(3)<15&&(net<0||G.gold[p]>60))put(3,[[4,37],[5,37],[6,36],[2,36],[3,36],[5,36],[2,33],[6,34],[7,34],[7,36],[6,33],[2,34],[7,32],[5,32],[2,32],[3,33]]);
-  if(m.length+q>=pc-3&&pc<CAP&&bn(4)*4+14<=pc)put(4,[[3,38],[4,38],[5,38],[2,38],[2,37],[3,37]])}
+  if(m.length+q>=pc-3&&pc<CAP&&bn(4)*4+14<=pc)put(4,[[3,38],[4,38],[5,38],[2,38],[2,37],[3,37],[1,37],[0,36],[0,35],[0,34]])}
  if(G.gold[p]>95&&G.t>45){const l=G.v.map((v,i)=>({v,i,d:Math.hypot(VP[i].x-B.cx,VP[i].y-B.cy)})).filter(o=>o.v.o===p&&o.v.l<(G.gold[p]>240?3:1)).sort((a,b)=>a.v.l-b.v.l||a.d-b.d)[0];if(l){const c=k=>G.v.filter(v=>v.o===p&&v.k===k).length;act(G,p,{c:'v',i:l.i,k:l.v.k||(net<.8&&c(1)<=c(2)?1:l.d>13&&c(3)<2+(A.s===2)?3:2)})}}
  if((A.d=(A.d??12)-A.nn)<0){A.d=10+Math.random()*6;for(const x of alive(G).map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])){if(x===p||Math.random()>.45)continue;const r=G.rel[p][x],mine=power(G,p),his=power(G,x);if(r===2){if(G.op[p][x]<-5||A.s===1&&mine>his*2.2&&Math.random()<.06)cut_(G,p,x);continue}if(G.rq[p][x])continue;if(G.t>240&&canAlly(G,p,x)&&G.op[p][x]>30&&agree(G,p,x,2))ask(G,p,x,2);else if(r===0&&G.t>90&&(G.hp[p]<CHP*.55||mine<his*.55||alive(G).filter(y=>hos(G,p,y)).length>1&&G.op[p][x]>16))ask(G,p,x,1)}}
  const broke=G.food[p]<15&&net<0;
@@ -267,20 +267,20 @@ function think(G,p,dt){const A=G.ai[p];A.n-=dt;if(A.n>0)return;A.nn=A.n=[2.4,1.4
 function pack(G){const b=[],w=n=>{n=Math.max(0,Math.min(65535,Math.round(n)));b.push(n>>8,n&255)},px=x=>Math.max(0,Math.min(65535,Math.round(x*700)));
  b.push(G.mp);w(G.pc);w(G.t);for(const p of[0,1,2,3]){const c=[0,0,0,0,0,0,0],q=G.q[p];q.forEach(x=>c[x.k]++);w(Math.floor(G.gold[p]));w(Math.ceil(G.food[p]));w(Math.ceil(G.hp[p]));for(let x=0;x<4;x++)b.push(G.rel[p][x]|G.rq[p][x]<<2,Math.round(G.op[p][x])+100,Math.ceil(G.tr[p][x]));b.push(G.ty[p],G.tax[p]|(G.nt[p]+1)<<2,Math.round(Math.max(0,Math.min(100,G.md[p]))),G.fe[p],G.of[p],G.bd[p]+1,G.bx[p],Math.max(0,G.ox[p]),...G.up[p],...c,q[0]?q[0].k:9,q[0]?Math.round(255*(1-Math.max(0,q[0].l)/UK[q[0].k].t)):0)}G.v.forEach(v=>b.push(v.o+1,v.by+1,Math.min(255,Math.round(v.c/capT(v)*240)),v.k|v.l<<2));b.push(G.over,G.wm);
  b.push(G.u.length);for(const u of G.u){b.push(u.id,u.p|u.k<<2|u.a<<5|u.cy<<7);w(px(u.x)|u.f<<15);w(px(u.y));b.push(Math.max(1,Math.min(255,Math.round(u.hp/uhp(G,u.p,u.k)*255))))}
- const ks=Object.keys(G.b);w(ks.length);for(const k of ks){const q=G.b[k];w(+k);b.push(q.p|q.k<<2|q.dn<<5,Math.max(1,Math.min(255,Math.round(q.hp/bmax(G,q.p,q.k)*255))))}
+ const ks=Object.keys(G.b);w(ks.length);for(const k of ks){const q=G.b[k];const z=+k<<12|q.p<<10|q.k<<7|q.dn<<6|Math.max(1,Math.min(63,Math.round(q.hp/bmax(G,q.p,q.k)*63)));b.push(z>>16&255,z>>8&255,z&255)}
  b.push(G.ev.length);for(const e of G.ev){w(e[0]);b.push(e[1]);w(px(e[2]));w(px(e[3]));w(e[1]>4&&e[1]!==10?e[4]:px(e[4]));w(px(e[5]))}
  let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)}
 function unpack(s){const r=atob(s);let i=0;const n=()=>{if(i>=r.length)throw Error('short');return r.charCodeAt(i++)},w=()=>n()*256+n(),L=(k,f)=>Array.from({length:k},f),q=(x,m)=>Math.min(x,m);
  const mp=n();setMap(mp);const G={mp,pc:w(),t:w(),ty:[],tax:[],nt:[],md:[],fe:[],of:[],bd:[],bx:[],ox:[],food:[],rel:[],rq:[],op:[],tr:[],gold:[],hp:[],up:[],q:[]};for(let p=0;p<4;p++){G.gold.push(w());G.food.push(w());G.hp.push(w());const r=[[],[],[],[]];for(let x=0;x<4;x++){const z=n();r[0].push(q(z&3,2));r[1].push(q(z>>2&3,2));r[2].push(n()-100);r[3].push(n())}G.rel.push(r[0]);G.rq.push(r[1]);G.op.push(r[2]);G.tr.push(r[3]);G.ty.push(q(n(),2));{const z=n();G.tax.push(q(z&3,2));G.nt.push(q(z>>2,4)-1)}G.md.push(n());G.fe.push(n());G.of.push(q(n(),3));G.bd.push(q(n(),VP.length)-1);G.bx.push(n());G.ox.push(n());G.up.push(L(3,()=>q(n(),3)));G.q.push({c:L(7,n),k:n(),f:n()/255})}G.v=L(VP.length,()=>({o:q(n(),4)-1,by:q(n(),4)-1,c:n()/80,...(z=>({k:z&3,l:q(z>>2,3)}))(n())}));G.over=q(n(),5);G.wm=n();
  G.u=L(n(),()=>{const id=n(),b=n(),x=w();return{id,p:b&3,k:q(b>>2&7,6),a:q(b>>5&3,2),cy:b>>7,f:x>>15,x:(x&32767)/700,y:w()/700,hp:n()/255}});
- G.b={};L(w(),()=>{const t=q(w(),N-1),b=n();G.b[t]={p:b&3,k:q(b>>2&7,4),dn:b>>5&1,hp:n()/255}});
+ G.b={};L(w(),()=>{const z=n()<<16|w(),t=q(z>>12,N-1);G.b[t]={p:z>>10&3,k:q(z>>7&7,4),dn:z>>6&1,hp:(z&63)/63}});
  G.ev=L(n(),()=>{const s=w(),k=n(),x=w()/700,y=w()/700,a=w();return[s,k,x,y,k>4&&k!==10?a&15:a/700,w()/700]});return G}
 setMap(0);
 /*END*/
 </script>
 <script>
 {
-const $=i=>document.getElementById(i),SAVE='castle-walls-v6',C=[['#cf3a40','#8f2029','#f0777a'],['#3468d6','#1f4295','#7fa6f7'],['#9440bd','#5f2480','#cd92ec'],['#4a4a56','#26262f','#b9b9c8']],OUT='#2a2028';
+const $=i=>document.getElementById(i),SAVE='castle-walls-v7',C=[['#cf3a40','#8f2029','#f0777a'],['#3468d6','#1f4295','#7fa6f7'],['#9440bd','#5f2480','#cd92ec'],['#4a4a56','#26262f','#b9b9c8']],OUT='#2a2028';
 let NM=['','','',''],myn='';const cln=x=>typeof x==='string'?[...x.replace(/[<>&"'`\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g,'').trim()].slice(0,8).join(''):'',fn=p=>NM[p]||FN[p],setN=a=>{for(let p=0;p<4;p++)NM[p]=cln(Array.isArray(a)?a[p]:'')};
 let G=null,V=null,me=0,mode='',code='',T=null,gs=new Map,ep='',cmds=[],cn=0,sess='',sel=new Set,tab=0,tool=-1,lost=false,lastIn=0,run=false,shown=false;
 let paused=false,sheet=null,shk='',sta=0;const TX=[],pos=new Map,fx=[],seen={n:-1};let S=20,ox=0,oy=0,dpr=1,S0=20,SD=27,OX=0,OY=0,bs=42,cxw=W/2,cyw=H/2,full=false,ring=false,hold=0,mmT=0,alT=0,ohp=0,bgc=null,SNW=null,AUT=null,snw=0,aut=0,landK='';
@@ -360,7 +360,7 @@ function paint(now){const g=$('c').getContext('2d');g.setTransform(1,0,0,1,0,0);
  for(let i=0;i<4;i++){const w=S*13,x=((now/90*S/27+i*W*S*.42)%((W+16)*S))-S*14,y=((i*37)%H-6)*S;g.globalAlpha=.16;g.drawImage(CL,ox+x,oy+y,w,w*.7)}g.globalAlpha=1;
  if(V.bd[me]>=0){const v=VP[V.bd[me]],x=sx(v.x),y=sy(v.y),r=S*(1.7+Math.sin(now/160)*.15);g.beginPath();g.arc(x,y,r,0,7);g.strokeStyle='#ff4a3a';g.lineWidth=3.5;g.stroke();g.font=`700 ${Math.max(14,S*.55)}px sans-serif`;g.textAlign='center';g.lineWidth=4;g.strokeStyle='#3a0a05';const q='盗賊 '+V.bx[me]+'秒';g.strokeText(q,x,y-S*1.9);g.fillStyle='#ffb3a8';g.fillText(q,x,y-S*1.9)}
  if(snw>.3||aut>.3){const n=snw>.3?70:22;g.fillStyle=snw>.3?'#ffffff':'#e8862e';for(let i=0;i<n;i++){const v=.035+(i%7)*.008,x=((i*97.3+now*.012*(1+i%3)+Math.sin(now/900+i)*14)%(cw+20))-10,y=((i*53.7+now*v)%(ch+20))-10,z=1.2+(i%4)*.6;g.globalAlpha=(snw>.3?snw:aut)*.8;g.beginPath();snw>.3?g.arc(x,y,z,0,7):g.ellipse(x,y,z*1.6,z*.8,now/500+i,0,7);g.fill()}g.globalAlpha=1}
- for(let i=TX.length;i--;){const t=TX[i];t.t+=dt;if(t.t>1.1){TX.splice(i,1);continue}g.globalAlpha=1-t.t/1.1;g.font=`700 ${Math.max(13,S*.5)}px sans-serif`;g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#3a2500';g.strokeText(t.s,sx(t.x),sy(t.y)-S*(1.1+t.t));g.fillStyle='#ffd94a';g.fillText(t.s,sx(t.x),sy(t.y)-S*(1.1+t.t))}g.globalAlpha=1;
+ for(let i=TX.length;i--;){const t=TX[i];t.t+=dt;if(t.t>1.1){TX.splice(i,1);continue}g.globalAlpha=Math.min(1,1-t.t/1.1);g.font=`700 ${Math.max(13,S*.5)}px sans-serif`;g.textAlign='center';g.lineWidth=3.5;g.strokeStyle='#3a2500';g.strokeText(t.s,sx(t.x),sy(t.y)-S*(1.1+t.t));g.fillStyle='#ffd94a';g.fillText(t.s,sx(t.x),sy(t.y)-S*(1.1+t.t))}g.globalAlpha=1;
  if(mark&&now-mark.t<600){const f=(now-mark.t)/600;g.beginPath();g.arc(sx(mark.x),sy(mark.y),S*(.8-f*.5),0,7);g.strokeStyle=mark.c;g.lineWidth=3;g.stroke()}
  if(tool>=0&&tool<DEMO){g.globalAlpha=.28;g.fillStyle='#fff';for(let t=0;t<N;t++)if(canPlace(V,me,t)){const f=ft(t);if(!off(ox+tx(f)*S,oy+ty(f)*S))g.fillRect(ox+tx(f)*S+S*.4,oy+ty(f)*S+S*.4,S*.2,S*.2)}g.globalAlpha=1}
  if(drag?.ts)for(const t of drag.ts){const f=ft(t);g.fillStyle=tool===DEMO?'#ff5a4daa':'#fff8';g.fillRect(ox+tx(f)*S+1,oy+ty(f)*S+1,S-2,S-2)}
@@ -380,7 +380,7 @@ const cc=$('c'),pt=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.lef
 const addT=t=>{if(t<0||drag.ts.includes(t))return;if(tool===DEMO){if(V.b[t]?.p===me)drag.ts.push(t);return}if(!canPlace(V,me,t)){if(!drag.ts.length)drag.bad=landOf(V,t)===me?'そこには建てられない':'自分の色の領地にだけ建てられる';return}if(Object.values(V.b).filter(b=>b.p===me).length+drag.ts.length>=BMAX){drag.bad='建物は70個まで';return}if((drag.ts.length+1)*BK[tool].c>V.gold[me]){drag.bad='金が足りない';return}if(tool===2&&drag.ts.length)return;drag.ts.push(t)};
 const ps_=new Map,pc=()=>{const[a,b]=[...ps_.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])||1]};
 $('zm').onclick=()=>{if(!full){cam(W/2,H/2,S0);return}const l=V?[...sel].map(i=>pos.get(i)).filter(Boolean):[];l.length?look(l.reduce((a,u)=>a+u.x,0)/l.length,l.reduce((a,u)=>a+u.y,0)/l.length,SD):look(CS[me].cx,CS[me].cy,SD)};
-const tipd={};function tip(k){if(k<3||k>4||tipd[k])return;tipd[k]=1;say(k===3?'労働者が畑を作る。できると食料が毎秒増える':'労働者が家を建てる。1軒で4人多く養える',3200)}
+const tipd={};function tip(k){if(k<3||k>4||tipd[k])return;tipd[k]=1;say(k===3?'労働者が畑を作る。できると食料が毎秒増える':'家ができると労働者が2人住みつき、人口の上限も4人増える',3200)}
 $('pz').onclick=()=>{paused=!paused;hud();say(paused?'停止中。このまま指示を出せる':'再開',paused?0:900)};
 $('bx').onclick=()=>{ring=!ring;tool=-1;hud();if(ring)say('兵をなぞって囲む')};
 cc.onwheel=e=>{e.preventDefault();const[x,y]=pt(e);zoom(S*(e.deltaY<0?1.15:1/1.15),x,y)};
@@ -409,7 +409,7 @@ let dl='';function cards(){[...$('tab').children].forEach((b,i)=>b.classList.tog
 $('card').onclick=e=>{const b=e.target.closest('button');if(!b||!V)return;const i=+b.dataset.i,g=V.gold[me];
  if(tab===4){if(i<3){send({c:'g',a:'x',v:i});say(['税を軽くした。収入は減るが民心が上がる','税を並に戻した','税を重くした。民心が下がり続けると反乱が起きる'][i],3200)}else if(i===3){if(V.fe[me]>0)say('祭りはしばらく開けない');else if(g<80)say('金が足りない');else{send({c:'g',a:'f'});say('祭りを開いた。民心+25')}}else if(i===4){if(g<60)say('金が足りない');else if(V.food[me]>=300)say('食料庫がいっぱい');else{send({c:'g',a:'b'});say('60金で食料60を買った')}}else if(V.food[me]<60)say('食料が足りない');else{send({c:'g',a:'s'});say('食料60を30金で売った')}return}
  if(tab===3){const p=oth()[i];if(V.hp[p]>0)open_(sheet?.d===p?null:{d:p});return}
- if(tab===0){if(g<UK[i].c)say('金が足りない');else if(own(0).length+own(1).length+V.q[me].c.reduce((a,b)=>a+b)>=popCap(V,me))say(popCap(V,me)<CAP?'人口がいっぱい。家を建てると増える':'人口は36人まで');else if(V.q[me].c.reduce((a,b)=>a+b)>=6)say('一度に頼めるのは6人まで');else send({c:'t',k:i})}
+ if(tab===0){if(g<UK[i].c)say('金が足りない');else if(own(0).length+own(1).length+V.q[me].c.reduce((a,b)=>a+b)>=popCap(V,me))say(popCap(V,me)<CAP?'人口が上限。家を建てると4人増える':'人口は50人まで');else if(V.q[me].c.reduce((a,b)=>a+b)>=6)say('一度に頼めるのは6人まで');else send({c:'t',k:i})}
  else if(tab===1){tool=tool===i?-1:i;sel=new Set;if(tool>=0)say(tool===DEMO?'壊す建物をタップ':'白い点のある土地をなぞって置く')}
  else{const c=UPN[i].c[V.up[me][i]];if(!c)return;if(g<c)say('金が足りない');else{send({c:'u',k:i});say(UPN[i].n+'を鍛えた：'+UPN[i].e)}}hud()};
 $('hps').innerHTML=C.map((c,p)=>`<div aria-label="${fn(p)}"><s style="background:${c[0]}"></s><i><b style="background:${c[2]}"></b></i><span></span></div>`).join('');
@@ -431,7 +431,7 @@ function hud(){if(!V)return;for(let p=0;p<4;p++)npv[p]=might(V,p);{const q=sea(V
  $('bx').classList.toggle('on',ring);tx_($('gold'),V.gold[me]);{const pe=V.t<V.pc,l=Math.max(0,pe?V.pc-V.t:LIMIT+V.pc-V.t);tx_($('clk'),SN[sea(V)]+(pe?' 開戦 ':' ')+(l/60|0)+':'+String(l%60).padStart(2,'0'));$('clk').classList.toggle('pe',pe);$('wr').hidden=!(pe&&mode==='cpu')};$('hps').querySelectorAll('div').forEach((e,p)=>{e.hidden=!V.ty[p];e.className=V.hp[p]>0?p===me?'me':'':'out';e.querySelector('b').style.width=Math.min(100,V.hp[p]/CHP*100)+'%';tx_(e.lastChild,V.hp[p]>0?npv[p]:'滅亡')});
  [...$('sel').children].forEach((b,i)=>{const o=own(i);tx_(b.lastChild,o.length);b.classList.toggle('on',o.length>0&&o.length===[...sel].length&&o.every(u=>sel.has(u.id)));b.disabled=!o.length});
  const d=defs(),q=V.q[me];[...$('card').children].forEach((b,i)=>{const[n,c]=d[i],[,s,m,e,u]=b.children;tx_(s,n);tx_(m,typeof c==='number'?c+'金':c);m.style.color='';if(tab===4&&i===3&&V.fe[me]>0)b.style.opacity=.5;if(tab===3){const p=oth()[i];b.classList.toggle('on',sheet?.d===p);m.style.color=(sheet?.d===p?['#b3261e','#7a5600','#256b1e']:['#ff9a8a','#ffe08a','#9fe58a'])[V.hp[p]>0?V.rel[me][p]:0]}if(tab!==3)b.classList.toggle('on',tab===1&&tool===i||tab===4&&i<3&&V.tax[me]===i);b.style.opacity=typeof c==='number'&&V.gold[me]<c?.5:1;{const rq=tab===3&&V.rq[oth()[i]]?.[me];e.hidden=!(tab===0&&q.c[i]||rq);tx_(e,tab===0?q.c[i]:rq?'！':'')}u.style.width=tab===0&&q.k===i?q.f*100+'%':'0'})}
-function see(v){V=v;if(gm!==MP){ground();landK=''}if(seen.n<0)seen.n=v.ev.length?v.ev.at(-1)[0]:0;for(const e of v.ev){const d=(e[0]-seen.n+65536)%65536;if(d>0&&d<3e4){seen.n=e[0];if(e[1]===6)say(e[4]===me?'城が落ちた。ここからは観戦':fn(e[4]&3)+'が滅んだ',4000);if(e[1]===7){news(e);continue}if(e[1]===9){if(e[4]===me)told(e);continue}if(e[1]===8){if(e[4]===me)TX.push({x:e[2],y:e[3],t:0,s:'育った'});em('dust',e[2],e[3],10,{r:1.2,v:.7,s:.7});continue}fx.push({k:e[1],x:e[2],y:e[3],X:e[4],Y:e[5],t:0,d:e[1]===1||e[1]===2||e[1]===10?Math.hypot(e[4]-e[2],e[5]-e[3])/(e[1]===2?4:e[1]===10?7:9)+.05:e[1]===3?.25:e[1]===6?1.6:.5})}}{const h=v.hp[me],n=performance.now();if(h>0&&h<ohp-1&&n-alT>9000){alT=n;say('城が攻められている',3000)}ohp=h}hud();if(v.over&&!shown){shown=true;run=false;setTimeout(()=>end(v.over),900)}}
+function see(v){V=v;if(gm!==MP){ground();landK=''}if(seen.n<0)seen.n=v.ev.length?v.ev.at(-1)[0]:0;for(const e of v.ev){const d=(e[0]-seen.n+65536)%65536;if(d>0&&d<3e4){seen.n=e[0];if(e[1]===6)say(e[4]===me?'城が落ちた。ここからは観戦':fn(e[4]&3)+'が滅んだ',4000);if(e[1]===7){news(e);continue}if(e[1]===9){if(e[4]===me)told(e);continue}if(e[1]===12){if(e[4]===me){const n=Math.round(e[5]);TX.push({x:e[2],y:e[3],t:-.6,s:n?`労働者+${n}`:'上限+4'})}em('dust',e[2],e[3],8,{r:.8,v:.6,s:.5});continue}if(e[1]===8){if(e[4]===me)TX.push({x:e[2],y:e[3],t:0,s:'育った'});em('dust',e[2],e[3],10,{r:1.2,v:.7,s:.7});continue}fx.push({k:e[1],x:e[2],y:e[3],X:e[4],Y:e[5],t:0,d:e[1]===1||e[1]===2||e[1]===10?Math.hypot(e[4]-e[2],e[5]-e[3])/(e[1]===2?4:e[1]===10?7:9)+.05:e[1]===3?.25:e[1]===6?1.6:.5})}}{const h=v.hp[me],n=performance.now();if(h>0&&h<ohp-1&&n-alT>9000){alT=n;say('城が攻められている',3000)}ohp=h}hud();if(v.over&&!shown){shown=true;run=false;setTimeout(()=>end(v.over),900)}}
 /* 進行 */
 let acc=0,lt=0,ps=0,sv=0,hb=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.25,(now-lt)/1000||0);lt=now;
@@ -453,9 +453,9 @@ $('menu').onclick=()=>$('help').showModal();$('wr').onclick=()=>{send({c:'w'});$
 /* 通信：Claude上ではroom、それ以外ではWebRTC */
 const to=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error('timeout')),ms))]);
 async function openT(c,isHost,recv,fail){
- if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls7-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;if(isHost){for(const q of o)recv(q.presence,q.updatedAt);return}let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
+ if(window.claude?.use){const room=await to(window.claude.use('room'),15000);if(!room)throw Error('login');const r=await to(room.join('walls8-'+c),12000);let who=null;const off=r.onPeers(({peers})=>{const o=peers.filter(q=>!q.sameTab&&q.presence?.r===(isHost?1:0));if(!o.length)return;if(isHost){for(const q of o)recv(q.presence,q.updatedAt);return}let q=o.find(q=>q.peer===who);if(!q){q=o.at(-1);who=q.peer}recv(q.presence)},()=>fail('通信が切れた。'));return{send:o=>r.presence(o).catch(()=>{}),close(){off();r.leave().catch(()=>{})}}}
  if(!window.Peer)await to(new Promise((k,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=k;s.onerror=()=>j(Error('net'));document.head.append(s)}),15000);
- const id='jouheki-senki7-'+c,opt=window.PEER_OPTS||{};let peer,conn=null,dead=false;const all=new Set;
+ const id='jouheki-senki8-'+c,opt=window.PEER_OPTS||{};let peer,conn=null,dead=false;const all=new Set;
  const mk=()=>new Promise((k,j)=>{peer=isHost?new Peer(id,opt):new Peer(opt);peer.on('open',k);peer.on('error',e=>{if(e.type==='peer-unavailable'){fail('その番号の部屋はない。');return}j(e)});peer.on('disconnected',()=>{if(!dead)setTimeout(()=>{if(!dead&&!peer.destroyed)peer.reconnect()},1500)})});
  for(let i=0;;i++)try{await to(mk(),12000);break}catch(e){peer?.destroy();if(!isHost||e.type!=='unavailable-id'||i>7)throw e;await new Promise(k=>setTimeout(k,2500))}
  const hook=c=>{all.add(c);c.on('open',()=>{conn=c});c.on('close',()=>all.delete(c));c.on('data',d=>{conn=c;recv(d)})};
